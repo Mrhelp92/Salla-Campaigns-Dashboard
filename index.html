@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>منصة مجرات</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#070a0f;
+      --panel:#0b0f17;
+      --glass: rgba(255,255,255,.06);
+      --stroke2: rgba(255,255,255,.06);
+      --text:#eef2ff;
+      --muted:#a6b0c3;
+      --muted2:#7f8aa1;
+      --shadow: 0 24px 80px rgba(0,0,0,.55);
+      --shadow2: 0 14px 40px rgba(0,0,0,.40);
+      --r:18px;
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial;
+      color:var(--text);
+      background:
+        radial-gradient(900px 560px at 18% 10%, rgba(0,255,160,.10), transparent 55%),
+        radial-gradient(900px 560px at 85% 20%, rgba(110,140,255,.12), transparent 55%),
+        radial-gradient(700px 520px at 70% 90%, rgba(255,80,190,.10), transparent 55%),
+        linear-gradient(180deg, #05070b, var(--bg) 45%, #05070b);
+    }
+
+    .wrap{ max-width:1200px; margin:0 auto; padding:28px; }
+
+    .hero{
+      border:1px solid var(--stroke2);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border-radius: calc(var(--r) + 6px);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      position:relative;
+    }
+    .hero::before{
+      content:"";
+      position:absolute; inset:-2px;
+      background:
+        radial-gradient(700px 280px at 20% 10%, rgba(0,255,160,.10), transparent 60%),
+        radial-gradient(720px 280px at 78% 20%, rgba(110,140,255,.12), transparent 60%),
+        radial-gradient(520px 260px at 50% 100%, rgba(255,80,190,.10), transparent 65%);
+      pointer-events:none;
+      filter: blur(10px);
+      opacity:.9;
+    }
+    .hero-inner{
+      position:relative;
+      padding:22px 22px 18px;
+      display:flex;
+      gap:14px;
+      align-items:flex-start;
+      justify-content:space-between;
+      flex-wrap:wrap;
+    }
+    .brand{ display:flex; flex-direction:column; gap:6px; }
+    .brand h1{ margin:0; font-size:30px; letter-spacing:.3px; font-weight:900; }
+    .brand p{ margin:0; color:var(--muted); font-size:13px; line-height:1.6; max-width:720px; }
+
+    .hero-badges{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+    .badge{
+      display:flex; gap:8px; align-items:center;
+      padding:10px 12px;
+      border-radius:999px;
+      border:1px solid var(--stroke2);
+      background: rgba(0,0,0,.22);
+      box-shadow: var(--shadow2);
+      color:var(--text);
+      font-size:12px;
+      white-space:nowrap;
+    }
+    .dot{
+      width:10px; height:10px; border-radius:999px;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.9), rgba(255,255,255,.18));
+      box-shadow: 0 0 0 3px rgba(255,255,255,.06);
+    }
+
+    .section{ margin-top:16px; }
+    .section-title{
+      display:flex; align-items:center; justify-content:space-between;
+      gap:10px; flex-wrap:wrap;
+      margin:14px 2px 10px;
+    }
+    .section-title h2{ margin:0; font-size:15px; color:var(--text); letter-spacing:.2px; }
+    .section-title .hint{ margin:0; color:var(--muted2); font-size:12px; }
+
+    .upload{
+      border:1px solid var(--stroke2);
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      border-radius: var(--r);
+      box-shadow: var(--shadow2);
+      padding:14px;
+    }
+    .upload-row{ display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+    .filebox{
+      flex:1;
+      min-width:260px;
+      border:1px dashed rgba(255,255,255,.18);
+      border-radius: 16px;
+      background: rgba(0,0,0,.22);
+      padding:14px;
+    }
+    input[type="file"]{ width:100%; }
+    .btn{
+      cursor:pointer;
+      border:1px solid var(--stroke2);
+      background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.03));
+      color:var(--text);
+      padding:10px 14px;
+      border-radius: 14px;
+      font-weight:800;
+      letter-spacing:.1px;
+    }
+    .btn:disabled{ opacity:.5; cursor:not-allowed; }
+
+    .error{
+      margin-top:10px;
+      background: rgba(255,0,80,.10);
+      border:1px solid rgba(255,0,80,.22);
+      padding:10px 12px;
+      border-radius: 14px;
+      color:#ffd2df;
+      display:none;
+      white-space:pre-wrap;
+      font-size:13px;
+    }
+
+    /* Summary */
+    .summary{
+      display:grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap:12px;
+      margin-top:12px;
+    }
+    @media (max-width: 980px){ .summary{ grid-template-columns: 1fr; } }
+    .sum-card{
+      border:1px solid var(--stroke2);
+      background:
+        radial-gradient(180px 140px at 18% 18%, rgba(255,255,255,.09), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      border-radius: var(--r);
+      box-shadow: var(--shadow2);
+      padding:14px;
+      min-height:92px;
+    }
+    .sum-card .label{ color:var(--muted); font-size:13px; margin-bottom:8px; }
+    .sum-card .value{ font-size:26px; font-weight:950; letter-spacing:.2px; }
+    .sum-card .meta{ margin-top:8px; color:var(--muted2); font-size:12px; }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap:12px;
+    }
+    @media (max-width: 980px){ .grid{ grid-template-columns: 1fr; } }
+
+    .cards{
+      display:grid;
+      grid-template-columns: repeat(6, minmax(160px, 1fr));
+      gap:12px;
+    }
+    @media (max-width: 980px){ .cards{grid-template-columns: repeat(3, minmax(160px, 1fr));} }
+    @media (max-width: 520px){ .cards{grid-template-columns: repeat(2, minmax(150px, 1fr));} }
+
+    .card{
+      border:1px solid var(--stroke2);
+      background:
+        radial-gradient(180px 140px at 18% 18%, rgba(255,255,255,.09), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      border-radius: var(--r);
+      box-shadow: var(--shadow2);
+      padding:14px;
+      min-height:114px;
+      position:relative;
+      overflow:hidden;
+    }
+    .card::after{
+      content:"";
+      position:absolute; inset:auto -40px -40px auto;
+      width:140px; height:140px;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.14), transparent 60%);
+      transform: rotate(18deg);
+      pointer-events:none;
+    }
+    .card .label{ color:var(--muted); font-size:13px; margin-bottom:10px; }
+    .card .kpi{ font-size:26px; font-weight:950; letter-spacing:.2px; }
+    .card .kpi small{ font-size:13px; color:var(--muted2); font-weight:800; }
+    .card .meta{ margin-top:10px; color:var(--muted); font-size:12px; }
+
+    .panel{
+      border:1px solid var(--stroke2);
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.015));
+      border-radius: var(--r);
+      box-shadow: var(--shadow2);
+      padding:14px;
+    }
+    .panel h3{ margin:0 0 10px; font-size:14px; color:var(--text); }
+
+    .chart-box{
+      border:1px solid rgba(255,255,255,.06);
+      background: rgba(0,0,0,.18);
+      border-radius: 16px;
+      padding:12px;
+      height: 260px;
+    }
+    .chart-box.small{ height: 280px; }
+
+    table{
+      width:100%;
+      border-collapse:collapse;
+      overflow:hidden;
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,.08);
+      background: rgba(0,0,0,.18);
+      margin-top:10px;
+    }
+    thead th{
+      text-align:right;
+      padding:10px 10px;
+      font-size:13px;
+      color:var(--muted);
+      border-bottom:1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.03);
+      position:sticky; top:0;
+      backdrop-filter: blur(6px);
+      z-index:1;
+    }
+    tbody td{
+      padding:10px 10px;
+      border-bottom:1px solid rgba(255,255,255,.05);
+      font-size:13px;
+      color:var(--text);
+    }
+    tbody tr:hover{ background: rgba(255,255,255,.03); }
+    .right{ text-align:right }
+    .left{ text-align:left; direction:ltr }
+    .muted{ color:var(--muted); }
+
+    .divider{
+      height:1px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.10), transparent);
+      margin:12px 0;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="hero-inner">
+        <div class="brand">
+          <h1>منصة مجرات</h1>
+          <p>طلبات المنصات بناءً على مصدر الطلب + ملخص مبيعات المنتجات من ملف الطلبات.</p>
+        </div>
+        <div class="hero-badges">
+          <div class="badge"><span class="dot"></span> تحليل سريع</div>
+          <div class="badge"><span class="dot"></span> CSV / XLSX</div>
+          <div class="badge"><span class="dot"></span> عرض فوري</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">
+        <h2>رفع ملف الطلبات</h2>
+        <p class="hint">من فضلك قم برفع ملف الطلبات بصيغة CSV أو XLSX</p>
+      </div>
+
+      <div class="upload">
+        <div class="upload-row">
+          <div class="filebox">
+            <input id="fileInput" type="file" accept=".csv,.xlsx,.xls" />
+          </div>
+          <button class="btn" id="clearBtn" disabled>مسح النتائج</button>
+        </div>
+        <div class="error" id="errorBox"></div>
+      </div>
+    </div>
+
+    <div class="section" id="results" style="display:none">
+      <div class="section-title">
+        <h2>طلبات المنصات بناءً على مصدر الطلب</h2>
+        <p class="hint" id="rowsHint"></p>
+      </div>
+
+      <!-- totals -->
+      <div class="summary">
+        <div class="sum-card">
+          <div class="label">إجمالي المبيعات</div>
+          <div class="value left" id="totalRevenue">0.00</div>
+          <div class="meta">مجموع قيمة الطلبات (عمود H)</div>
+        </div>
+        <div class="sum-card">
+          <div class="label">إجمالي الطلبات</div>
+          <div class="value" id="totalOrders">0</div>
+          <div class="meta">عدد الصفوف الصالحة</div>
+        </div>
+        <div class="sum-card">
+          <div class="label">متوسط قيمة الطلب</div>
+          <div class="value left" id="avgOrder">0.00</div>
+          <div class="meta">إجمالي المبيعات ÷ إجمالي الطلبات</div>
+        </div>
+      </div>
+
+      <div class="section" style="margin-top:14px;">
+        <div class="cards" id="cards"></div>
+      </div>
+
+      <div class="section-title" style="margin-top:16px;">
+        <h2>نظرة عامة</h2>
+        <p class="hint">رسومات مبنية على نفس الداتا</p>
+      </div>
+
+      <div class="grid">
+        <div class="panel">
+          <h3>قيمة الطلبات حسب المنصة</h3>
+          <div class="chart-box">
+            <canvas id="revenueChart"></canvas>
+          </div>
+          <div class="divider"></div>
+          <h3>عدد الطلبات حسب المنصة</h3>
+          <div class="chart-box small">
+            <canvas id="ordersChart"></canvas>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>مبيعات المنتجات</h3>
+          <div style="overflow:auto; max-height: 560px;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="min-width:340px">اسم المنتج</th>
+                  <th style="min-width:90px">الكمية</th>
+                  <th style="min-width:140px">إجمالي المبيعات</th>
+                </tr>
+              </thead>
+              <tbody id="productsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const COL_SOURCE_BA = 52; // BA
+    const COL_CART_P    = 15;  // H
+    const COL_PRODUCT_U = 20; // U
+
+    const PLATFORM_KEYS = ["snapchat", "meta", "tiktok", "google", "whatsapp", "other"];
+    const PLATFORM_LABELS_AR = {
+      snapchat: "سناب",
+      meta: "ميتا",
+      tiktok: "تيكتوك",
+      google: "جوجل",
+      whatsapp: "واتساب",
+      other: "مصادر أخرى / زيارة مباشرة"
+    };
+
+    const state = {
+      platform: Object.fromEntries(PLATFORM_KEYS.map(k => [k, {orders:0, revenue:0}])),
+      products: new Map(),
+      rows: 0,
+      totalRevenue: 0
+    };
+
+    const fileInput = document.getElementById("fileInput");
+    const resultsEl = document.getElementById("results");
+    const cardsEl   = document.getElementById("cards");
+    const productsBody = document.getElementById("productsBody");
+    const errorBox  = document.getElementById("errorBox");
+    const clearBtn  = document.getElementById("clearBtn");
+    const rowsHint  = document.getElementById("rowsHint");
+
+    const totalRevenueEl = document.getElementById("totalRevenue");
+    const totalOrdersEl  = document.getElementById("totalOrders");
+    const avgOrderEl     = document.getElementById("avgOrder");
+
+    let revenueChart = null;
+    let ordersChart = null;
+
+    // wrap long labels to 2 lines (Chart.js)
+    function wrapLabel(text, maxChars = 10) {
+      const t = String(text || "");
+      if (t.length <= maxChars) return t;
+      const words = t.split(" ");
+      const lines = [];
+      let line = "";
+      for (const w of words) {
+        const test = line ? (line + " " + w) : w;
+        if (test.length > maxChars && line) {
+          lines.push(line);
+          line = w;
+          if (lines.length === 1) break; // max 2 lines
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      if (lines.length === 1 && t.length > maxChars) {
+        // fallback hard split
+        return [t.slice(0, maxChars), t.slice(maxChars, maxChars*2)];
+      }
+      return lines.slice(0,2);
+    }
+
+    fileInput.addEventListener("change", async (e) => {
+      clearError();
+      resetState();
+
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      try{
+        const ext = (file.name.split(".").pop() || "").toLowerCase();
+        let rows;
+        if (ext === "csv") rows = await readCSV(file);
+        else if (ext === "xlsx" || ext === "xls") rows = await readXLSX(file);
+        else throw new Error("صيغة الملف غير مدعومة.");
+
+        if (rows.length) rows = rows.slice(1); // header
+
+        processRows(rows);
+
+        renderTotals();
+        renderCards();
+        renderProductsTable();
+        renderCharts();
+
+        resultsEl.style.display = "block";
+        clearBtn.disabled = false;
+        rowsHint.textContent = state.rows ? `عدد الصفوف المقروءة: ${formatInt(state.rows)}` : "";
+
+      } catch(err){
+        showError(err);
+      }
+    });
+
+    clearBtn.addEventListener("click", () => {
+      fileInput.value = "";
+      resetState();
+      resultsEl.style.display = "none";
+      clearBtn.disabled = true;
+      rowsHint.textContent = "";
+      destroyCharts();
+      clearError();
+    });
+
+    async function readCSV(file){
+      const text = await file.text();
+      return parseCSV(text);
+    }
+
+    async function readXLSX(file){
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, {type:"array"});
+      const sheetName = wb.SheetNames[0];
+      const ws = wb.Sheets[sheetName];
+      return XLSX.utils.sheet_to_json(ws, {header: 1, raw: true}) || [];
+    }
+
+    function processRows(rows){
+      const safeRows = rows.filter(r => Array.isArray(r) && r.some(v => v !== null && v !== undefined && String(v).trim() !== ""));
+      state.rows = safeRows.length;
+
+      for (const row of safeRows) {
+        const sourceRaw = getCell(row, COL_SOURCE_BA);
+        const cartRaw   = getCell(row, COL_CART_P);
+        const prodRaw   = getCell(row, COL_PRODUCT_U);
+
+        const platform = classifyPlatform(sourceRaw);
+        const cartValue = parseMoney(cartRaw);
+
+        state.totalRevenue += cartValue;
+
+        state.platform[platform].orders += 1;
+        state.platform[platform].revenue += cartValue;
+
+        const parsed = parseArabicProductAndQty(prodRaw);
+        if (parsed.name) {
+          const prev = state.products.get(parsed.name) || {qty:0, revenue:0};
+          prev.qty += (parsed.qty || 0);
+          prev.revenue += cartValue;
+          state.products.set(parsed.name, prev);
+        }
+      }
+    }
+
+    function renderTotals(){
+      totalRevenueEl.textContent = formatMoney(state.totalRevenue);
+      totalOrdersEl.textContent  = formatInt(state.rows);
+      const avg = state.rows ? (state.totalRevenue / state.rows) : 0;
+      avgOrderEl.textContent = formatMoney(avg);
+    }
+
+    function classifyPlatform(source){
+      const s = (source ?? "").toString().trim().toLowerCase();
+      if (!s || s === "direct" || s === "(direct)" || s === "none" || s === "(none)" || s === "not set" || s === "(not set)" || s === "زيارة مباشرة") return "other";
+      if (s.includes("whatsapp")) return "whatsapp";
+      if (s.includes("snap")) return "snapchat";
+      if (s.includes("meta") || s.includes("facebook") || s.includes("instagram") || s === "ig" || s === "fb") return "meta";
+      if (s.includes("tiktok") || s.includes("tik tok")) return "tiktok";
+      if (s.includes("google") || s.includes("adwords") || s.includes("gads")) return "google";
+      return "other";
+    }
+
+    // keep Arabic only: remove (SKU:...) and (Qty:...) and any English tokens around
+    function parseArabicProductAndQty(value){
+      if (value === null || value === undefined) return {name:"", qty:0};
+      const str = String(value).trim();
+      if (!str) return {name:"", qty:0};
+
+      const qtyMatch = str.match(/\(\s*qty\s*:\s*(\d+)\s*\)/i);
+      const qty = qtyMatch ? parseInt(qtyMatch[1], 10) : 1;
+
+      let name = str;
+
+      // remove any "(SKU: ...)" blocks (or "(SKU: )")
+      name = name.replace(/\(\s*sku\s*:\s*.*?\)\s*/gi, "");
+
+      // remove qty tail
+      name = name.replace(/\(\s*qty\s*:\s*\d+\s*\)\s*$/gi, "");
+
+      // remove leftover english punctuation/quotes
+      name = name.replace(/["'`]/g, "").trim();
+
+      // keep Arabic letters/numbers/spaces and common Arabic diacritics/punctuation
+      // but DON'T strip Arabic digits; keep them
+      name = name.replace(/[A-Za-z:_()]/g, " ").replace(/\s+/g, " ").trim();
+
+      return {name, qty: Number.isFinite(qty) ? qty : 1};
+    }
+
+    function parseMoney(v){
+      if (v === null || v === undefined) return 0;
+      let s = String(v).trim();
+      if (!s) return 0;
+
+      s = toLatinDigits(s);
+      s = s.replace(/[^\d\.\,\-]/g, "");
+
+      if (s.includes(",") && s.includes(".")) s = s.replace(/,/g, "");
+      else if (s.includes(",") && !s.includes(".")) s = s.replace(/,/g, ".");
+
+      const num = Number(s);
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    function toLatinDigits(input){
+      const map = {
+        "٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9",
+        "۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9"
+      };
+      return input.replace(/[٠-٩۰-۹]/g, d => map[d] ?? d);
+    }
+
+    function getCell(row, idx){
+      return idx < row.length ? row[idx] : "";
+    }
+
+    function renderCards(){
+      cardsEl.innerHTML = "";
+      for (const key of PLATFORM_KEYS) {
+        const data = state.platform[key];
+        const el = document.createElement("div");
+        el.className = "card";
+        el.innerHTML = `
+          <div class="label">${PLATFORM_LABELS_AR[key]}</div>
+          <div class="kpi">${formatInt(data.orders)} <small>طلب</small></div>
+          <div class="meta">قيمة الطلبات: <b class="left">${formatMoney(data.revenue)}</b></div>
+        `;
+        cardsEl.appendChild(el);
+      }
+    }
+
+    function renderProductsTable(){
+      const arr = Array.from(state.products.entries())
+        .map(([name, v]) => ({name, qty:v.qty, revenue:v.revenue}))
+        .sort((a,b) => b.revenue - a.revenue);
+
+      productsBody.innerHTML = "";
+
+      if (!arr.length) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td colspan="3" class="muted">—</td>`;
+        productsBody.appendChild(tr);
+        return;
+      }
+
+      for (const item of arr) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="right">${escapeHtml(item.name)}</td>
+          <td class="right">${formatInt(item.qty)}</td>
+          <td class="left"><b>${formatMoney(item.revenue)}</b></td>
+        `;
+        productsBody.appendChild(tr);
+      }
+    }
+
+    function renderCharts(){
+      destroyCharts();
+
+      const labelsWrapped = PLATFORM_KEYS.map(k => wrapLabel(PLATFORM_LABELS_AR[k], 12));
+      const labelsRaw = PLATFORM_KEYS.map(k => PLATFORM_LABELS_AR[k]);
+
+      const revenues = PLATFORM_KEYS.map(k => round2(state.platform[k].revenue));
+      const orders = PLATFORM_KEYS.map(k => state.platform[k].orders);
+
+      // bar chart: revenues
+      const ctx1 = document.getElementById("revenueChart");
+      revenueChart = new Chart(ctx1, {
+        type: "bar",
+        data: {
+          labels: labelsWrapped,
+          datasets: [{
+            label: "قيمة الطلبات",
+            data: revenues,
+            borderWidth: 0,
+            borderRadius: 12,
+            barThickness: 44,
+            maxBarThickness: 56
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { bottom: 12 } },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks:{
+                title: (items) => labelsRaw[items[0].dataIndex],
+                label: (t) => ` ${formatMoney(t.raw)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: {
+                color: "rgba(238,242,255,.78)",
+                maxRotation: 0,
+                minRotation: 0,
+                autoSkip: false,
+                padding: 10,
+                font: { size: 12, weight: "600" }
+              },
+              grid: { color: "rgba(255,255,255,.06)" }
+            },
+            y: {
+              ticks: { color: "rgba(238,242,255,.60)" },
+              grid: { color: "rgba(255,255,255,.06)" }
+            }
+          }
+        }
+      });
+
+      // doughnut chart: orders
+      const ctx2 = document.getElementById("ordersChart");
+      ordersChart = new Chart(ctx2, {
+        type: "doughnut",
+        data: {
+          labels: labelsRaw,
+          datasets: [{
+            label: "عدد الطلبات",
+            data: orders,
+            borderWidth: 0,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: {
+                color: "rgba(238,242,255,.78)",
+                boxWidth: 12,
+                boxHeight: 12
+              }
+            },
+            tooltip: {
+              callbacks:{
+                label: (t) => ` ${t.label}: ${formatInt(t.raw)}`
+              }
+            }
+          },
+          cutout: "62%"
+        }
+      });
+    }
+
+    function destroyCharts(){
+      if (revenueChart){ revenueChart.destroy(); revenueChart = null; }
+      if (ordersChart){ ordersChart.destroy(); ordersChart = null; }
+    }
+
+    function round2(n){ return Math.round((Number(n)||0)*100)/100; }
+
+    function formatMoney(n){
+      const fixed = (Number(n) || 0).toFixed(2);
+      return fixed.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+    function formatInt(n){
+      return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+    function escapeHtml(s){
+      return String(s).replace(/[&<>"']/g, m => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+      }[m]));
+    }
+
+    function parseCSV(text){
+      const rows = [];
+      let row = [];
+      let cur = "";
+      let inQuotes = false;
+      const delim = detectDelimiter(text);
+
+      for (let i=0; i<text.length; i++){
+        const ch = text[i];
+        const next = text[i+1];
+
+        if (ch === '"'){
+          if (inQuotes && next === '"'){ cur += '"'; i++; }
+          else inQuotes = !inQuotes;
+          continue;
+        }
+
+        if (!inQuotes && ch === delim){ row.push(cur); cur = ""; continue; }
+
+        if (!inQuotes && (ch === "\n" || ch === "\r")){
+          if (ch === "\r" && next === "\n") i++;
+          row.push(cur);
+          rows.push(row);
+          row = [];
+          cur = "";
+          continue;
+        }
+
+        cur += ch;
+      }
+
+      row.push(cur);
+      rows.push(row);
+      return rows;
+    }
+
+    function detectDelimiter(text){
+      const sample = text.slice(0, 8000);
+      const commas = (sample.match(/,/g) || []).length;
+      const tabs = (sample.match(/\t/g) || []).length;
+      return tabs > commas ? "\t" : ",";
+    }
+
+    function resetState(){
+      for (const k of PLATFORM_KEYS){
+        state.platform[k].orders = 0;
+        state.platform[k].revenue = 0;
+      }
+      state.products.clear();
+      state.rows = 0;
+      state.totalRevenue = 0;
+      cardsEl.innerHTML = "";
+      productsBody.innerHTML = "";
+      totalRevenueEl.textContent = "0.00";
+      totalOrdersEl.textContent = "0";
+      avgOrderEl.textContent = "0.00";
+    }
+
+    function showError(err){
+      errorBox.style.display = "block";
+      errorBox.textContent = (err && err.message) ? err.message : String(err);
+    }
+    function clearError(){
+      errorBox.style.display = "none";
+      errorBox.textContent = "";
+    }
+  </script>
+</body>
+</html>
